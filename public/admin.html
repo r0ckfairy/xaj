@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dashboard Admin</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div class="wrap" id="loginView">
+  <h1>Dashboard Admin</h1>
+  <div class="card">
+    <form id="loginForm">
+      <label for="lEmail">Email</label>
+      <input type="email" id="lEmail" required autocomplete="username">
+      <label for="lPass">Password</label>
+      <input type="password" id="lPass" required autocomplete="current-password">
+      <button class="block" type="submit">Masuk</button>
+      <div class="msg" id="loginMsg"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="wrap wide hidden" id="appView">
+  <div class="topbar">
+    <div><h1>Dashboard Admin</h1><div class="muted" id="who"></div></div>
+    <div class="toolbar">
+      <button class="secondary" id="tabEvents">Per event</button>
+      <button class="secondary" id="tabPeople">Semua orang</button>
+      <button class="secondary" id="logout">Keluar</button>
+    </div>
+  </div>
+
+  <!-- ---- per event ---- -->
+  <section id="eventsSection">
+    <div class="card">
+      <div class="toolbar">
+        <select id="evSel" style="flex:1 1 260px"></select>
+        <button class="secondary" id="toggleOpen">Tutup pendaftaran</button>
+        <button class="secondary" id="copyLink">Salin link form</button>
+        <button class="secondary" id="showNew">+ Event baru</button>
+      </div>
+      <form id="newEvForm" class="hidden" style="margin-top:12px">
+        <div class="grid2">
+          <div><label for="nName">Nama event</label><input type="text" id="nName" required></div>
+          <div><label for="nDate">Tanggal</label><input type="date" id="nDate" required></div>
+        </div>
+        <label for="nLoc">Lokasi <span class="opt">(opsional)</span></label>
+        <input type="text" id="nLoc">
+        <button type="submit" style="margin-top:12px">Simpan event</button>
+      </form>
+      <div class="msg" id="evMsg"></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Terdaftar</div></div>
+      <div class="stat"><div class="n" id="sNew">0</div><div class="l">First timer</div></div>
+      <div class="stat"><div class="n" id="sRet">0</div><div class="l">Returning</div></div>
+      <div class="stat"><div class="n" id="sIn">0</div><div class="l">Sudah check-in</div></div>
+    </div>
+
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Cari nama atau nomor (untuk check-in)…">
+        <select id="filter">
+          <option value="all">Semua</option>
+          <option value="new">First timer saja</option>
+          <option value="ret">Returning saja</option>
+          <option value="in">Sudah hadir</option>
+          <option value="notin">Belum hadir</option>
+        </select>
+        <button class="secondary" id="exportCsv">Ekspor CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Nama</th><th>WhatsApp</th><th>Status</th><th>Kunjungan ke-</th>
+            <th>Sumber</th><th>Daftar</th><th>Hadir</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="empty" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <!-- ---- semua orang ---- -->
+  <section id="peopleSection" class="hidden">
+    <div class="card">
+      <div class="toolbar">
+        <input type="search" id="pq" placeholder="Cari nama atau nomor…">
+        <button class="secondary" id="exportPeople">Ekspor CSV</button>
+      </div>
+      <div class="muted" style="margin-top:8px">Urut dari yang paling lama tidak hadir, cocok untuk daftar follow-up.</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Nama</th><th>WhatsApp</th><th>Email</th><th>Total daftar</th>
+            <th>Total hadir</th><th>Pertama</th><th>Terakhir hadir</th>
+          </tr></thead>
+          <tbody id="prows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+  const cfg = window.APP_CONFIG;
+  const db = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmtDate = (d) => d ? new Date(d.length === 10 ? d + "T00:00:00" : d)
+    .toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "–";
+  const fmtTime = (d) => d ? new Date(d).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) : "";
+  const waLink = (p) => `https://wa.me/${encodeURIComponent(p)}`;
+  function flash(el, text, ok) { el.className = "msg " + (ok ? "ok" : "err"); el.textContent = text; }
+
+  let events = [], rows = [], people = [];
+
+  // ---------- auth ----------
+  $("loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { error } = await db.auth.signInWithPassword({ email: $("lEmail").value, password: $("lPass").value });
+    if (error) return flash($("loginMsg"), "Email atau password salah.");
+    start();
+  });
+  $("logout").onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+  async function start() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return;
+    const { data: ok } = await db.rpc("is_admin");
+    if (!ok) {
+      await db.auth.signOut();
+      return flash($("loginMsg"), "Akun ini belum terdaftar sebagai admin. Tambahkan email-nya ke tabel admins.");
+    }
+    $("loginView").classList.add("hidden");
+    $("appView").classList.remove("hidden");
+    $("who").textContent = session.user.email;
+    await loadEvents();
+  }
+
+  // ---------- tabs ----------
+  $("tabEvents").onclick = () => { $("eventsSection").classList.remove("hidden"); $("peopleSection").classList.add("hidden"); };
+  $("tabPeople").onclick = () => { $("peopleSection").classList.remove("hidden"); $("eventsSection").classList.add("hidden"); loadPeople(); };
+
+  // ---------- events ----------
+  async function loadEvents(selectId) {
+    const { data, error } = await db.from("events").select("*").order("event_date", { ascending: false });
+    if (error) return flash($("evMsg"), error.message);
+    events = data;
+    const sel = $("evSel");
+    sel.innerHTML = events.length ? "" : '<option value="">Belum ada event, buat dulu →</option>';
+    for (const ev of events) {
+      const o = document.createElement("option");
+      o.value = ev.id;
+      o.textContent = `${fmtDate(ev.event_date)} · ${ev.name}${ev.is_open ? "" : " (ditutup)"}`;
+      sel.appendChild(o);
+    }
+    if (selectId) sel.value = selectId;
+    onEventChange();
+  }
+  const currentEvent = () => events.find((e) => e.id === $("evSel").value);
+  function onEventChange() {
+    const ev = currentEvent();
+    $("toggleOpen").textContent = ev && !ev.is_open ? "Buka pendaftaran" : "Tutup pendaftaran";
+    loadRows();
+  }
+  $("evSel").addEventListener("change", onEventChange);
+
+  $("showNew").onclick = () => $("newEvForm").classList.toggle("hidden");
+  $("newEvForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { data, error } = await db.from("events").insert({
+      name: $("nName").value.trim(), event_date: $("nDate").value, location: $("nLoc").value.trim() || null,
+    }).select().single();
+    if (error) return flash($("evMsg"), error.message);
+    $("newEvForm").reset(); $("newEvForm").classList.add("hidden");
+    flash($("evMsg"), "Event dibuat. Salin link form untuk dibagikan.", true);
+    loadEvents(data.id);
+  });
+
+  $("toggleOpen").onclick = async () => {
+    const ev = currentEvent(); if (!ev) return;
+    const { error } = await db.from("events").update({ is_open: !ev.is_open }).eq("id", ev.id);
+    if (error) return flash($("evMsg"), error.message);
+    loadEvents(ev.id);
+  };
+
+  $("copyLink").onclick = async () => {
+    const ev = currentEvent(); if (!ev) return;
+    const url = new URL("index.html", location.href); url.searchParams.set("event", ev.id);
+    try { await navigator.clipboard.writeText(url.href); flash($("evMsg"), "Link disalin: " + url.href, true); }
+    catch { flash($("evMsg"), "Link form: " + url.href, true); }
+  };
+
+  // ---------- registrations ----------
+  async function loadRows() {
+    const ev = currentEvent();
+    if (!ev) { rows = []; return render(); }
+    const { data, error } = await db.from("registration_details").select("*")
+      .eq("event_id", ev.id).order("registered_at", { ascending: false });
+    if (error) return flash($("evMsg"), error.message);
+    rows = data; render();
+  }
+
+  function filtered() {
+    const q = $("q").value.trim().toLowerCase();
+    const qd = q.replace(/\D/g, "").replace(/^0/, "62");
+    const f = $("filter").value;
+    return rows.filter((r) => {
+      if (f === "new" && !r.is_first_timer) return false;
+      if (f === "ret" && r.is_first_timer) return false;
+      if (f === "in" && !r.checked_in_at) return false;
+      if (f === "notin" && r.checked_in_at) return false;
+      if (!q) return true;
+      return r.full_name.toLowerCase().includes(q) || (qd.length >= 3 && r.phone.includes(qd));
+    });
+  }
+
+  function render() {
+    $("sTotal").textContent = rows.length;
+    $("sNew").textContent = rows.filter((r) => r.is_first_timer).length;
+    $("sRet").textContent = rows.filter((r) => !r.is_first_timer).length;
+    $("sIn").textContent = rows.filter((r) => r.checked_in_at).length;
+    const list = filtered();
+    $("rows").innerHTML = list.map((r) => `
+      <tr>
+        <td><strong>${esc(r.full_name)}</strong>${r.email ? `<div class="muted">${esc(r.email)}</div>` : ""}</td>
+        <td><a href="${waLink(r.phone)}" target="_blank" rel="noopener">${esc(r.phone)}</a></td>
+        <td>${r.is_first_timer ? '<span class="badge new">First timer</span>'
+              : `<span class="badge ret">Returning</span>${r.prior_visits === 0 ? '<div class="muted">mengaku pernah datang</div>' : ""}`}</td>
+        <td>${r.prior_visits + 1}</td>
+        <td>${esc(r.source || "–")}</td>
+        <td>${fmtDate(r.registered_at)}</td>
+        <td>${r.checked_in_at
+              ? `<button class="secondary" data-undo="${r.registration_id}">✓ ${fmtTime(r.checked_in_at)}</button>`
+              : `<button data-in="${r.registration_id}">Check-in</button>`}</td>
+      </tr>`).join("");
+    $("empty").textContent = rows.length === 0 ? "Belum ada pendaftar." : list.length === 0 ? "Tidak ada yang cocok." : "";
+  }
+  $("q").addEventListener("input", render);
+  $("filter").addEventListener("change", render);
+
+  $("rows").addEventListener("click", async (e) => {
+    const inId = e.target.dataset.in, undoId = e.target.dataset.undo;
+    if (!inId && !undoId) return;
+    if (undoId && !confirm("Batalkan check-in orang ini?")) return;
+    e.target.disabled = true;
+    const { error } = await db.from("registrations")
+      .update({ checked_in_at: inId ? new Date().toISOString() : null }).eq("id", inId || undoId);
+    if (error) { e.target.disabled = false; return flash($("evMsg"), error.message); }
+    const r = rows.find((x) => x.registration_id === (inId || undoId));
+    r.checked_in_at = inId ? new Date().toISOString() : null;
+    render();
+  });
+
+  // ---------- people ----------
+  async function loadPeople() {
+    const { data, error } = await db.from("people_summary").select("*")
+      .order("last_attended_date", { ascending: true, nullsFirst: true });
+    if (error) return alert(error.message);
+    people = data; renderPeople();
+  }
+  function renderPeople() {
+    const q = $("pq").value.trim().toLowerCase();
+    const qd = q.replace(/\D/g, "").replace(/^0/, "62");
+    const list = people.filter((p) => !q || p.full_name.toLowerCase().includes(q) || (qd.length >= 3 && p.phone.includes(qd)));
+    $("prows").innerHTML = list.map((p) => `
+      <tr>
+        <td><strong>${esc(p.full_name)}</strong></td>
+        <td><a href="${waLink(p.phone)}" target="_blank" rel="noopener">${esc(p.phone)}</a></td>
+        <td>${esc(p.email || "–")}</td>
+        <td>${p.total_registrations}</td>
+        <td>${p.total_attended}</td>
+        <td>${fmtDate(p.first_event_date)}</td>
+        <td>${fmtDate(p.last_attended_date)}</td>
+      </tr>`).join("");
+  }
+  $("pq").addEventListener("input", renderPeople);
+
+  // ---------- CSV ----------
+  function downloadCsv(filename, header, data) {
+    const cell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = "﻿" + [header.map(cell).join(","), ...data.map((r) => r.map(cell).join(","))].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = filename; a.click();
+  }
+  $("exportCsv").onclick = () => {
+    const ev = currentEvent(); if (!ev) return;
+    downloadCsv(`pendaftar-${ev.event_date}.csv`,
+      ["Nama", "WhatsApp", "Email", "Status", "Kunjungan ke", "Sumber", "Catatan", "Waktu daftar", "Waktu check-in"],
+      filtered().map((r) => [r.full_name, r.phone, r.email, r.is_first_timer ? "First timer" : "Returning",
+        r.prior_visits + 1, r.source, r.notes, r.registered_at, r.checked_in_at]));
+  };
+  $("exportPeople").onclick = () => downloadCsv("semua-orang.csv",
+    ["Nama", "WhatsApp", "Email", "Total daftar", "Total hadir", "Event pertama", "Terakhir hadir"],
+    people.map((p) => [p.full_name, p.phone, p.email, p.total_registrations, p.total_attended, p.first_event_date, p.last_attended_date]));
+
+  start();
+</script>
+</body>
+</html>
