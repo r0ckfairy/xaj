@@ -1,74 +1,61 @@
-# Sistem Registrasi Event (First Timer vs Returning)
-
-Isi folder:
+# Attendance & Registration (First Timer vs Returning)
 
 ```
-supabase/schema.sql   -> database: tabel, logika first timer, keamanan
-public/index.html     -> form pendaftaran (untuk publik)
-public/admin.html     -> dashboard admin: statistik, check-in, ekspor CSV, follow-up
-public/config.js      -> SATU-SATUNYA file yang perlu Anda edit
-public/style.css      -> tampilan
+public/index.html     -> Welcome page: find your name & check in, or Register / scan QR
+public/register.html  -> Registration form for new people
+public/admin.html     -> Admin dashboard: daily attendance, first timers, tribes, CSV export
+public/config.js      -> Supabase URL + publishable key (the only file you edit)
+public/style.css      -> Styling
+supabase/schema.sql   -> Database, first-timer logic and security
+netlify.toml          -> Tells Netlify to publish the public/ folder
 ```
 
-Biaya: Rp0 (pakai paket gratis Supabase + Netlify/Vercel), cukup untuk ribuan orang.
+## How it works
 
----
+1. **Welcome page** (`/`) — put it on a tablet at the entrance.
+   - **Returning people** type their name (or the last 4 digits of their phone), tap **This is me**, and they are checked in for today.
+     Search results show only a first name, a last initial and the last 3 phone digits — never full personal data.
+   - **New people** tap **Register**, or scan the **QR code** to fill in the form on their own phone.
+2. **Registration** asks for: full name, phone, email (optional), gender, domicile, religion, tribe (Red / Blue / Green / Yellow),
+   and "Is this your first time here?". Registering also checks the person in for today.
+   If the same name + phone is already registered, they are simply checked in instead of being duplicated.
+3. **Admin dashboard** (`/admin.html`) — pick a date to see who came, with **First timer / Returning** badges,
+   visit number, tribe counts, filters and CSV export. The **All people** tab lists everyone, sorted by longest time since their last visit (follow-up list).
 
-## Langkah 1: Buat database di Supabase (±10 menit)
+### Who counts as a first timer?
 
-1. Daftar di **https://supabase.com**, lalu klik **New project**. Pilih region **Southeast Asia (Singapore)** dan simpan password database-nya.
-2. Setelah project siap, buka menu **SQL Editor**, lalu **New query**.
-3. Buka file `supabase/schema.sql`, salin **semua** isinya, tempel, lalu klik **Run**. Harus muncul "Success".
-4. Masih di SQL Editor, daftarkan email admin (ganti dengan email Anda), lalu Run:
+A person is a **first timer** on a given day if it is their **first recorded visit** **and** they answered
+"Yes, first time" when registering. The question matters in the first months: the database starts empty,
+so without it every long-time member would show up as a first timer on the day they first register.
+
+People are identified by **phone number + first name**. `0812-3456-7890`, `+62 812 3456 7890` and `81234567890`
+are treated as the same number, and two family members sharing one phone are kept as separate people.
+
+"Today" follows Jakarta time (WIB).
+
+## Setup
+
+### 1. Database (Supabase)
+
+1. In Supabase, open **SQL Editor -> New query**, paste the whole of `supabase/schema.sql`, click **Run**.
+   > ⚠️ Upgrading from the first version: this **deletes** the old `events`, `registrations` and `people` tables
+   > (and any test data in them). The `admins` table is kept.
+2. If you have not done so already, add your admin email:
    ```sql
-   insert into admins (email) values ('emailanda@gmail.com');
+   insert into admins (email) values ('you@example.com') on conflict do nothing;
    ```
-   Admin lain bisa ditambahkan dengan cara yang sama.
-5. Buat akun login admin: buka **Authentication**, lalu **Users**, lalu **Add user** dan pilih **Create new user**. Isi email yang sama dengan langkah 4, buat password, dan centang **Auto Confirm User**.
-6. **Penting.** Buka **Authentication**, lalu **Sign In / Providers** (atau **Settings**), dan **matikan "Allow new users to sign up"**. Dengan begitu tidak ada orang asing yang bisa membuat akun sendiri.
+3. Create the admin login under **Authentication -> Users -> Add user** (same email, tick *Auto Confirm User*).
+4. **Turn off "Allow new users to sign up"** in Authentication settings.
 
-## Langkah 2: Hubungkan web ke database
+### 2. Website (Netlify)
 
-1. Di Supabase, buka **Project Settings**, lalu **API** (atau **Data API**/**API Keys**).
-2. Salin **Project URL** dan **anon public key**.
-3. Buka `public/config.js` dan tempel keduanya. Isi juga `ORG_NAME`.
+The site deploys automatically from the `main` branch of this repository. `config.js` already contains the project URL
+and publishable key. Never put the **secret / service_role** key in it.
 
-> ⚠️ Yang dipakai adalah **anon** key. Jangan pernah memakai **service_role** key di web.
+## Known limitations
 
-## Langkah 3: Online-kan web (±5 menit)
-
-Cara termudah tanpa coding:
-
-1. Buka **https://app.netlify.com/drop**.
-2. Seret folder **`public`** ke halaman itu.
-3. Selesai. Anda akan mendapat alamat seperti `https://nama-acak.netlify.app`.
-   - Form pendaftaran: `https://.../index.html`
-   - Dashboard admin: `https://.../admin.html`
-   - Buat akun Netlify gratis supaya situsnya permanen dan namanya bisa diganti.
-
-Kalau nanti `config.js` diubah, seret ulang folder `public`.
-
-## Langkah 4: Pakai
-
-1. Buka `admin.html`, login, klik **+ Event baru**, isi nama dan tanggal, lalu simpan.
-2. Klik **Salin link form**. Link itu khusus untuk event tersebut. Bagikan lewat WA/IG, atau jadikan QR code (misalnya di qr-code-generator.com) untuk dipasang di pintu masuk.
-3. **Di hari H:** buka dashboard di HP/tablet petugas, ketik nama atau nomor di kolom cari, lalu klik **Check-in**.
-4. Sesudah acara: pakai filter **First timer saja** lalu **Ekspor CSV** untuk tim follow-up. Tombol nomor WA bisa diklik dan langsung membuka chat.
-5. Tab **Semua orang** diurutkan dari yang paling lama tidak hadir, jadi bisa dipakai sebagai daftar orang yang perlu disapa lagi.
-
----
-
-## Cara sistem menentukan First Timer
-
-- Setiap orang dikenali dari **nomor WA (dibakukan ke format 628…) + nama depan**.
-  - `0812-3456-7890`, `+62 812 3456 7890`, dan `81234567890` dianggap nomor yang sama.
-  - Suami-istri yang memakai satu nomor tetap tercatat sebagai dua orang, karena nama depannya beda.
-- **First timer** = orang yang belum pernah terdaftar di event dengan tanggal lebih awal **dan** menjawab "Belum, ini pertama kali".
-- Pertanyaan "Pernah datang sebelumnya?" penting **di bulan-bulan awal**: database masih kosong, jadi tanpa pertanyaan ini semua jemaat lama akan terbaca sebagai first timer.
-
-## Keterbatasan yang perlu Anda tahu
-
-- Orang yang ganti nomor WA akan tercatat sebagai orang baru, kecuali dia menjawab "Sudah pernah".
-- Kalau nama depannya ditulis berbeda ("Budi" lalu "Bud"), sistem membuat dua catatan. Admin bisa merapikannya di Supabase, lewat **Table Editor**.
-- Seluruh data bisa dilihat, diedit, dan diekspor langsung di Supabase lewat **Table Editor** (`people`, `events`, `registrations`), atau lewat view `registration_details` yang sudah memuat kolom `is_first_timer`.
-- Proyek gratis Supabase akan **dijeda kalau tidak dipakai 7 hari**. Cukup login dan klik "Restore". Kalau dipakai tiap minggu, tidak masalah.
+- Someone who changes phone number will be treated as a new person (unless they answer "No, I've been before").
+- Anyone at the welcome page can check in any name they find; the admin can remove a wrong check-in with the ✕ button.
+- Data can also be viewed and edited directly in Supabase **Table Editor** (`people`, `attendance`) or via the
+  `attendance_details` / `people_summary` views.
+- Free Supabase projects pause after 7 days without activity; log in and click *Restore* if that happens.

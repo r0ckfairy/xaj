@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registration</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="back">← Back</a>
+  <h1>Registration</h1>
+  <div class="muted" id="org"></div>
+
+  <div class="card" id="formCard">
+    <form id="form" novalidate>
+      <label for="name">Full name</label>
+      <input type="text" id="name" autocomplete="name" required maxlength="120">
+
+      <label for="phone">Phone (WhatsApp)</label>
+      <input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="0812xxxxxxxx" required>
+
+      <label for="email">Email <span class="opt">(optional)</span></label>
+      <input type="email" id="email" autocomplete="email">
+
+      <label>Gender</label>
+      <div class="radio-row">
+        <label><input type="radio" name="gender" value="Male"> Male</label>
+        <label><input type="radio" name="gender" value="Female"> Female</label>
+      </div>
+
+      <label for="domicile">Domicile <span class="opt">(city / area)</span></label>
+      <input type="text" id="domicile" maxlength="100" placeholder="e.g. Sleman, Yogyakarta">
+
+      <label for="religion">Religion</label>
+      <select id="religion">
+        <option value="">— select —</option>
+        <option>Christian</option>
+        <option>Catholic</option>
+        <option>Islam</option>
+        <option>Hindu</option>
+        <option>Buddhist</option>
+        <option>Confucian</option>
+        <option>Other</option>
+        <option>Prefer not to say</option>
+      </select>
+
+      <label>Tribe</label>
+      <div class="tribes">
+        <label class="tribe-opt t-red"><input type="radio" name="tribe" value="Red"><span>Red</span></label>
+        <label class="tribe-opt t-blue"><input type="radio" name="tribe" value="Blue"><span>Blue</span></label>
+        <label class="tribe-opt t-green"><input type="radio" name="tribe" value="Green"><span>Green</span></label>
+        <label class="tribe-opt t-yellow"><input type="radio" name="tribe" value="Yellow"><span>Yellow</span></label>
+      </div>
+
+      <label>Is this your first time here?</label>
+      <div class="radio-row">
+        <label><input type="radio" name="first" value="yes" checked> Yes, first time</label>
+        <label><input type="radio" name="first" value="no"> No, I've been before</label>
+      </div>
+
+      <div class="check">
+        <label><input type="checkbox" id="consent">
+          <span>I agree that my data will be stored and used by the organizers for ministry and communication purposes.</span></label>
+      </div>
+
+      <button type="submit" class="block" id="submit">Register</button>
+      <div class="msg" id="msg"></div>
+    </form>
+  </div>
+
+  <div class="card success hidden" id="done">
+    <div class="big">🎉</div>
+    <h2 id="doneTitle"></h2>
+    <p id="doneText" class="muted"></p>
+    <a class="btn" href="index.html">Back to home</a>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+  const cfg = window.APP_CONFIG;
+  const db = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  const $ = (id) => document.getElementById(id);
+  const radio = (name) => document.querySelector(`input[name=${name}]:checked`)?.value || null;
+  $("org").textContent = cfg.ORG_NAME || "";
+
+  function showError(text) { const m = $("msg"); m.className = "msg err"; m.textContent = text; }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("msg").className = "msg";
+    const payload = {
+      p_full_name: $("name").value.trim(),
+      p_phone: $("phone").value.trim(),
+      p_email: $("email").value.trim() || null,
+      p_gender: radio("gender"),
+      p_domicile: $("domicile").value.trim() || null,
+      p_religion: $("religion").value || null,
+      p_tribe: radio("tribe"),
+      p_first_time: radio("first") !== "no",
+      p_consent: $("consent").checked,
+    };
+    if (payload.p_full_name.length < 2) return showError("Please enter your full name.");
+    if (payload.p_phone.replace(/\D/g, "").length < 9) return showError("Please enter a valid phone number.");
+    if (!payload.p_gender) return showError("Please select your gender.");
+    if (!payload.p_tribe) return showError("Please choose your tribe.");
+    if (!payload.p_consent) return showError("Please tick the consent box.");
+
+    $("submit").disabled = true; $("submit").textContent = "Submitting…";
+    const { data, error } = await db.rpc("register", payload);
+    $("submit").disabled = false; $("submit").textContent = "Register";
+
+    if (error) return showError("Something went wrong. Please try again in a moment.");
+    if (data.status === "error") return showError(data.message);
+
+    $("formCard").classList.add("hidden");
+    $("done").classList.remove("hidden");
+    window.scrollTo(0, 0);
+    if (data.status === "exists") {
+      $("doneTitle").textContent = `Welcome back, ${data.first_name}!`;
+      $("doneText").textContent = "You were already registered, so we've checked you in for today.";
+    } else {
+      $("doneTitle").textContent = `Welcome, ${data.first_name}!`;
+      $("doneText").textContent = data.is_first_timer
+        ? "We're so glad you're here for the first time. You're checked in for today!"
+        : "Thanks for registering. You're checked in for today!";
+    }
+  });
+</script>
+</body>
+</html>
