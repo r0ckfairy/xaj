@@ -5,7 +5,7 @@
 // (anon key memang aman dipasang di web; keamanan dijaga oleh aturan di schema.sql.
 //  JANGAN pernah memasang "service_role" key di sini.)
 window.APP_CONFIG = {
-  SUPABASE_URL: "https://XXXXXXXX.supabase.co",
-  SUPABASE_ANON_KEY: "PASTE_ANON_KEY_DI_SINI",
-  ORG_NAME: "Nama Gereja / Komunitas Anda",
+  SUPABASE_URL: "https://bzihukrjmonwvebcejgv.supabase.co",
+  SUPABASE_ANON_KEY: "Psb_publishable_kSPbnG2OLW3SLs41J-HHXw_kDBfxy8L",
+  ORG_NAME: "XA Jogja",
 };
