@@ -281,6 +281,10 @@ grant execute on function is_admin() to anon, authenticated;
 
 revoke all on people, attendance, admins from anon;
 revoke all on attendance_details, people_summary from anon;
+-- Newer Supabase projects do not grant table access automatically, so grant it explicitly.
+-- Row Level Security above still limits this to emails in the admins table.
+grant select, insert, update, delete on people, attendance to authenticated;
+grant select on admins to authenticated;
 grant select on attendance_details, people_summary to authenticated;
 
 -- =====================================================================
