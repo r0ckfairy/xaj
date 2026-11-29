@@ -55,6 +55,28 @@ are treated as the same number, and two family members sharing one phone are kep
 The site deploys automatically from the `main` branch of this repository. `config.js` already contains the project URL
 and publishable key. Never put the **secret / service_role** key in it.
 
+## Importing an existing member list
+
+Files are in `supabase/import/`.
+
+1. Put your old data in a spreadsheet with **exactly these column headers** (see `people-template.csv`):
+   `full_name, phone, email, gender, domicile, religion, tribe`.
+   Only `full_name` and `phone` are required; leave other cells empty if unknown.
+   Gender may be written as Male/Female, M/F, L/P, Laki-laki/Perempuan. Tribe must be Red, Blue, Green or Yellow (any case).
+   *Optional:* past attendance in a second sheet with `full_name, phone, attended_on`
+   (see `attendance-template.csv`; dates as 2026-11-08 or 08/11/2026, day first).
+2. Export each sheet as **CSV** (Google Sheets: File -> Download -> CSV).
+3. Supabase **SQL Editor**: run `1-create-import-tables.sql`.
+4. Supabase **Table Editor**: open `import_people` -> **Insert -> Import data from CSV** -> choose your file.
+   Do the same for `import_attendance` if you have it.
+5. **SQL Editor**: run `2-run-import.sql`. The result lists rows that could **not** be imported
+   (bad phone number, unknown person, unreadable date). Fix them in the staging table and run step 5 again; it never creates duplicates.
+6. Check the admin dashboard, then run `3-cleanup.sql` to delete the staging tables.
+
+Everyone imported is treated as an existing member (never a first timer). If they had already registered on the website,
+what they typed there is kept and only empty fields are filled in from the old data.
+Only import personal data you are allowed to use under Indonesia's personal data protection law (UU PDP).
+
 ## Known limitations
 
 - Someone who changes phone number will be treated as a new person (unless they answer "No, I've been before").
