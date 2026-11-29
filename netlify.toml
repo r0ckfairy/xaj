@@ -1,0 +1,10 @@
+# Netlify: publikasikan folder "public" saja (bukan seluruh repositori)
+[build]
+  publish = "public"
+  command = ""
+
+# Jangan sampai halaman admin muncul di mesin pencari
+[[headers]]
+  for = "/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"

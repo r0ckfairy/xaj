@@ -6,6 +6,6 @@
 //  JANGAN pernah memasang "service_role" key di sini.)
 window.APP_CONFIG = {
   SUPABASE_URL: "https://bzihukrjmonwvebcejgv.supabase.co",
-  SUPABASE_ANON_KEY: "Psb_publishable_kSPbnG2OLW3SLs41J-HHXw_kDBfxy8L",
+  SUPABASE_ANON_KEY: "sb_publishable_kSPbnG2OLW3SLs41J-HHXw_kDBfxy8L",
   ORG_NAME: "XA Jogja",
 };
