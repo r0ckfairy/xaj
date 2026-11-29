@@ -170,3 +170,8 @@ a.btn.block { display: block; text-align: center; margin-top: 12px; }
 .tr-col:hover .tip, .tr-col:focus .tip { display: block; }
 .tr-col:first-child .tip { left: 0; transform: none; }
 .tr-col:last-child .tip { left: auto; right: 0; transform: none; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tribe-table td, .tribe-table th { padding: 8px 6px; }
+.tribe-table .total-row td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: 0; }
+.tribe-table td:first-child { white-space: nowrap; }
+@media (max-width: 420px) { .tribe-table td, .tribe-table th { padding: 8px 4px; font-size: .85rem; } }

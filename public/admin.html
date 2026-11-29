@@ -61,6 +61,12 @@
       <div class="card">
         <h2>By tribe</h2>
         <div id="tribeBars" class="tribe-bars"></div>
+        <div class="table-wrap" style="margin-top:18px">
+          <table class="tribe-table">
+            <thead><tr><th>Tribe</th><th class="num">Male</th><th class="num">Female</th><th class="num">Total</th><th class="num">New</th></tr></thead>
+            <tbody id="tribeTable"></tbody>
+          </table>
+        </div>
       </div>
       <div class="card">
         <h2>Last 8 gatherings</h2>
@@ -233,11 +239,17 @@
   // ---------- overview ----------
   const fmtShort = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
   function summarize(list) {
-    const s = { total: list.length, new: 0, ret: 0, tribe: {} };
-    for (const t of TRIBES) s.tribe[t] = { total: 0, new: 0 };
+    const blank = () => ({ total: 0, new: 0, male: 0, female: 0, other: 0 });
+    const add = (b, r) => {
+      b.total++; if (r.is_first_timer) b.new++;
+      r.gender === "Male" ? b.male++ : r.gender === "Female" ? b.female++ : b.other++;
+    };
+    const s = { total: list.length, new: 0, ret: 0, tribe: {}, all: blank() };
+    for (const t of TRIBES) s.tribe[t] = blank();
     for (const r of list) {
       r.is_first_timer ? s.new++ : s.ret++;
-      if (s.tribe[r.tribe]) { s.tribe[r.tribe].total++; if (r.is_first_timer) s.tribe[r.tribe].new++; }
+      add(s.all, r);
+      if (s.tribe[r.tribe]) add(s.tribe[r.tribe], r);
     }
     return s;
   }
@@ -277,6 +289,20 @@
           <div class="tb-val"><strong>${v.total}</strong> <span class="muted small">${pct}% · ${v.new} new</span></div>
         </div>`;
     }).join("");
+
+    // Tribe x gender table
+    const unknownNote = (b) => b.other ? ` <span class="muted small">(+${b.other} no gender)</span>` : "";
+    $("tribeTable").innerHTML = TRIBES.map((t) => {
+      const v = cur.tribe[t];
+      return `<tr>
+        <td><span class="key t-${t.toLowerCase()}-key"></span>${t}</td>
+        <td class="num">${v.male}</td><td class="num">${v.female}</td>
+        <td class="num"><strong>${v.total}</strong>${unknownNote(v)}</td><td class="num">${v.new}</td>
+      </tr>`;
+    }).join("") + `<tr class="total-row">
+        <td>All tribes</td><td class="num">${cur.all.male}</td><td class="num">${cur.all.female}</td>
+        <td class="num">${cur.all.total}${unknownNote(cur.all)}</td><td class="num">${cur.all.new}</td>
+      </tr>`;
 
     // Trend: last 8 gathering dates up to the selected one (stacked: returning bottom, first timers top)
     const last = dates.filter((d) => d <= day).slice(-8);
