@@ -29,22 +29,62 @@
   <div class="topbar">
     <div><h1>Admin Dashboard</h1><div class="muted" id="who"></div></div>
     <div class="toolbar">
-      <button class="secondary" id="tabDay">Attendance</button>
-      <button class="secondary" id="tabPeople">All people</button>
       <button class="secondary" id="logout">Sign out</button>
     </div>
   </div>
 
-  <!-- ---- attendance by day ---- -->
-  <section id="daySection">
-    <div class="card">
-      <div class="toolbar">
-        <label for="day" style="margin:0">Date</label>
-        <input type="date" id="day" style="width:auto">
-        <button class="secondary" id="today">Today</button>
-        <button class="secondary" id="refresh">Refresh</button>
+  <nav class="tabs">
+    <button class="tab active" data-tab="overview">Overview</button>
+    <button class="tab" data-tab="day">Attendance list</button>
+    <button class="tab" data-tab="people">All people</button>
+  </nav>
+
+  <div class="card" id="dateBar">
+    <div class="toolbar">
+      <label for="day" style="margin:0">Date</label>
+      <input type="date" id="day" style="width:auto">
+      <button class="secondary" id="today">Today</button>
+      <button class="secondary" id="refresh">Refresh</button>
+    </div>
+  </div>
+
+  <!-- ---- overview ---- -->
+  <section id="overviewSection">
+    <div class="stats">
+      <div class="stat"><div class="l">Attended</div><div class="n" id="oTotal">–</div><div class="delta" id="dTotal"></div></div>
+      <div class="stat"><div class="l"><span class="key k-new"></span>First timers</div><div class="n" id="oNew">–</div><div class="delta" id="dNew"></div></div>
+      <div class="stat"><div class="l"><span class="key k-ret"></span>Returning</div><div class="n" id="oRet">–</div><div class="delta" id="dRet"></div></div>
+      <div class="stat"><div class="l">People in database</div><div class="n" id="oPeople">–</div><div class="delta" id="dPeople"></div></div>
+    </div>
+
+    <div class="ov-grid">
+      <div class="card">
+        <h2>By tribe</h2>
+        <div id="tribeBars" class="tribe-bars"></div>
+      </div>
+      <div class="card">
+        <h2>Last 8 gatherings</h2>
+        <div class="legend"><span><span class="key k-ret"></span>Returning</span><span><span class="key k-new"></span>First timers</span></div>
+        <div id="trend" class="trend"></div>
       </div>
     </div>
+
+    <div class="card">
+      <h2>First timers on this date</h2>
+      <div class="muted small" style="margin-bottom:8px">Tap a number to say hi on WhatsApp.</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Tribe</th><th>Gender</th><th>Domicile</th><th>Time</th></tr></thead>
+          <tbody id="newRows"></tbody>
+        </table>
+      </div>
+      <div class="muted" id="newEmpty" style="margin-top:12px"></div>
+    </div>
+    <div class="msg" id="ovMsg"></div>
+  </section>
+
+  <!-- ---- attendance by day ---- -->
+  <section id="daySection" class="hidden">
 
     <div class="stats">
       <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Attended</div></div>
@@ -116,7 +156,7 @@
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const fmtDate = (d) => d ? new Date(d + "T00:00:00")
     .toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–";
-  const fmtTime = (d) => d ? new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const fmtTime = (d) => d ? new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }) : "";
   const tribeTag = (t) => t ? `<span class="tribe t-${esc(t.toLowerCase())}">${esc(t)}</span>` : "–";
   const waLink = (p) => `https://wa.me/${encodeURIComponent(p)}`;
   const jakartaToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
@@ -155,19 +195,121 @@
   }
 
   // ---------- tabs ----------
-  $("tabDay").onclick = () => { $("daySection").classList.remove("hidden"); $("peopleSection").classList.add("hidden"); };
-  $("tabPeople").onclick = () => { $("peopleSection").classList.remove("hidden"); $("daySection").classList.add("hidden"); loadPeople(); };
+  const SECTIONS = { overview: "overviewSection", day: "daySection", people: "peopleSection" };
+  document.querySelectorAll(".tab").forEach((btn) => btn.onclick = () => {
+    document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("active", b === btn));
+    for (const [k, id] of Object.entries(SECTIONS)) $(id).classList.toggle("hidden", k !== btn.dataset.tab);
+    $("dateBar").classList.toggle("hidden", btn.dataset.tab === "people");
+    if (btn.dataset.tab === "people") loadPeople();
+  });
 
-  // ---------- attendance ----------
+  // ---------- data loading (one fetch feeds Overview + Attendance list) ----------
   $("day").addEventListener("change", loadDay);
   $("today").onclick = () => { $("day").value = jakartaToday(); loadDay(); };
   $("refresh").onclick = loadDay;
 
+  let history = []; // attendance from the last ~16 weeks up to the selected date
+  const shiftDate = (d, days) => { const x = new Date(d + "T00:00:00Z"); x.setUTCDate(x.getUTCDate() + days); return x.toISOString().slice(0, 10); };
+
   async function loadDay() {
-    const { data, error } = await db.from("attendance_details").select("*")
-      .eq("attended_on", $("day").value).order("checked_in_at", { ascending: false });
-    if (error) return flash($("dayMsg"), error.message);
-    rows = data; render();
+    const day = $("day").value;
+    if (!day) return;
+    const all = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("attendance_details").select("*")
+        .gte("attended_on", shiftDate(day, -112)).lte("attended_on", day)
+        .order("checked_in_at", { ascending: false }).range(from, from + 999);
+      if (error) { flash($("ovMsg"), error.message); return flash($("dayMsg"), error.message); }
+      all.push(...data);
+      if (data.length < 1000) break;
+    }
+    history = all;
+    rows = all.filter((r) => r.attended_on === day);
+    render();
+    const { count } = await db.from("people").select("id", { count: "exact", head: true });
+    renderOverview(count);
+  }
+
+  // ---------- overview ----------
+  const fmtShort = (d) => new Date(d + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  function summarize(list) {
+    const s = { total: list.length, new: 0, ret: 0, tribe: {} };
+    for (const t of TRIBES) s.tribe[t] = { total: 0, new: 0 };
+    for (const r of list) {
+      r.is_first_timer ? s.new++ : s.ret++;
+      if (s.tribe[r.tribe]) { s.tribe[r.tribe].total++; if (r.is_first_timer) s.tribe[r.tribe].new++; }
+    }
+    return s;
+  }
+  function deltaText(now, before, prevDate) {
+    if (!prevDate) return "No earlier gathering yet";
+    const d = now - before;
+    const arrow = d > 0 ? "▲" : d < 0 ? "▼" : "＝";
+    return `${arrow} ${d > 0 ? "+" : ""}${d} vs ${fmtShort(prevDate)} (${before})`;
+  }
+
+  function renderOverview(peopleCount) {
+    const day = $("day").value;
+    const byDate = {};
+    for (const r of history) (byDate[r.attended_on] ||= []).push(r);
+    const dates = Object.keys(byDate).sort();
+    const prevDate = dates.filter((d) => d < day).pop();
+    const cur = summarize(byDate[day] || []), prev = summarize(byDate[prevDate] || []);
+
+    // KPI tiles
+    $("oTotal").textContent = cur.total;
+    $("oNew").textContent = cur.new;
+    $("oRet").textContent = cur.ret;
+    $("oPeople").textContent = peopleCount ?? "–";
+    $("dTotal").textContent = deltaText(cur.total, prev.total, prevDate);
+    $("dNew").textContent = deltaText(cur.new, prev.new, prevDate);
+    $("dRet").textContent = deltaText(cur.ret, prev.ret, prevDate);
+    $("dPeople").textContent = "All registered people";
+
+    // Tribe bars (fixed order, colored by tribe identity; values in text ink)
+    const maxT = Math.max(1, ...TRIBES.map((t) => cur.tribe[t].total));
+    $("tribeBars").innerHTML = TRIBES.map((t) => {
+      const v = cur.tribe[t], pct = cur.total ? Math.round(v.total / cur.total * 100) : 0;
+      return `
+        <div class="tb-row" title="${t}: ${v.total} attended, ${v.new} first timer(s)">
+          <div class="tb-label"><span class="key t-${t.toLowerCase()}-key"></span>${t}</div>
+          <div class="tb-track"><div class="tb-bar t-${t.toLowerCase()}-fill" style="width:${v.total / maxT * 100}%"></div></div>
+          <div class="tb-val"><strong>${v.total}</strong> <span class="muted small">${pct}% · ${v.new} new</span></div>
+        </div>`;
+    }).join("");
+
+    // Trend: last 8 gathering dates up to the selected one (stacked: returning bottom, first timers top)
+    const last = dates.filter((d) => d <= day).slice(-8);
+    if (!last.length) { $("trend").innerHTML = `<div class="muted">No attendance recorded yet.</div>`; }
+    else {
+      const sums = last.map((d) => ({ d, ...summarize(byDate[d]) }));
+      const maxV = Math.max(1, ...sums.map((s) => s.total));
+      $("trend").innerHTML = sums.map((s) => `
+        <div class="tr-col${s.d === day ? " current" : ""}" tabindex="0"
+             aria-label="${fmtShort(s.d)}: ${s.total} attended, ${s.new} first timers, ${s.ret} returning">
+          <div class="tr-total">${s.total}</div>
+          <div class="tr-stack" style="height:${s.total / maxV * 100}%">
+            ${s.new ? `<div class="tr-seg k-new" style="flex:${s.new}"></div>` : ""}
+            ${s.ret ? `<div class="tr-seg k-ret" style="flex:${s.ret}"></div>` : ""}
+          </div>
+          <div class="tr-date">${fmtShort(s.d)}</div>
+          <div class="tip"><strong>${fmtShort(s.d)}</strong><br>${s.total} attended<br>
+            <span class="key k-new"></span>${s.new} first timers<br><span class="key k-ret"></span>${s.ret} returning</div>
+        </div>`).join("");
+    }
+
+    // First timers list
+    const fresh = (byDate[day] || []).filter((r) => r.is_first_timer);
+    $("newRows").innerHTML = fresh.map((r) => `
+      <tr>
+        <td><strong>${esc(r.full_name)}</strong></td>
+        <td><a href="${waLink(r.phone)}" target="_blank" rel="noopener">${esc(r.phone)}</a></td>
+        <td>${tribeTag(r.tribe)}</td>
+        <td>${esc(r.gender || "–")}</td>
+        <td>${esc(r.domicile || "–")}</td>
+        <td>${fmtTime(r.checked_in_at)}</td>
+      </tr>`).join("");
+    $("newEmpty").textContent = fresh.length ? "" : "No first timers on this date.";
   }
 
   function filtered() {

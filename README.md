@@ -19,7 +19,10 @@ netlify.toml          -> Tells Netlify to publish the public/ folder
 2. **Registration** asks for: full name, phone, email (optional), gender, domicile, religion, tribe (Red / Blue / Green / Yellow),
    and "Is this your first time here?". Registering also checks the person in for today.
    If the same name + phone is already registered, they are simply checked in instead of being duplicated.
-3. **Admin dashboard** (`/admin.html`) — pick a date to see who came, with **First timer / Returning** badges,
+3. **Admin dashboard** (`/admin.html`) opens on an **Overview**: how many attended, first timers vs returning
+   (each compared with the previous gathering), people in the database, a breakdown **by tribe**, a chart of the
+   **last 8 gatherings**, and the list of today's first timers with WhatsApp links.
+   The **Attendance list** tab lets you pick a date to see who came, with **First timer / Returning** badges,
    visit number, tribe counts, filters and CSV export. The **All people** tab lists everyone, sorted by longest time since their last visit (follow-up list).
 
 ### Who counts as a first timer?
