@@ -175,3 +175,14 @@ a.btn.block { display: block; text-align: center; margin-top: 12px; }
 .tribe-table .total-row td { font-weight: 700; border-top: 2px solid var(--border); border-bottom: 0; }
 .tribe-table td:first-child { white-space: nowrap; }
 @media (max-width: 420px) { .tribe-table td, .tribe-table th { padding: 8px 4px; font-size: .85rem; } }
+
+/* ---------- registration form (Google Form fields) ---------- */
+.intro p { margin: 8px 0; font-size: .92rem; }
+.req { color: var(--danger); font-weight: 700; }
+.req-note { font-size: .85rem; color: var(--danger); }
+fieldset { border: 0; padding: 0; margin: 14px 0 0; min-width: 0; }
+legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+legend .opt, label .opt { font-weight: 400; color: var(--muted); }
+label .opt { display: block; font-size: .85rem; }
+.radio-col { display: grid; gap: 8px; }
+.radio-col label, .radio-row label { font-weight: 400; display: flex; gap: 8px; align-items: center; margin: 0; }

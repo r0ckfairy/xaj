@@ -6,7 +6,9 @@ public/register.html  -> Registration form for new people
 public/admin.html     -> Admin dashboard: daily attendance, first timers, tribes, CSV export
 public/config.js      -> Supabase URL + publishable key (the only file you edit)
 public/style.css      -> Styling
-supabase/schema.sql   -> Database, first-timer logic and security
+supabase/schema.sql   -> Database for a NEW install (deletes existing data!)
+supabase/upgrade-*.sql / fix-permissions.sql -> Safe updates for an existing database
+supabase/import/      -> Tools to import old data (e.g. Google Form responses)
 netlify.toml          -> Tells Netlify to publish the public/ folder
 ```
 
@@ -14,10 +16,13 @@ netlify.toml          -> Tells Netlify to publish the public/ folder
 
 1. **Welcome page** (`/`) — put it on a tablet at the entrance.
    - **Returning people** type their name (or the last 4 digits of their phone), tap **This is me**, and they are checked in for today.
-     Search results show only a first name, a last initial and the last 3 phone digits — never full personal data.
+     Search results show only the nickname, first name + last initial and the last 3 phone digits — never full personal data.
    - **New people** tap **Register**, or scan the **QR code** to fill in the form on their own phone.
-2. **Registration** asks for: full name, phone, email (optional), gender, domicile, religion, tribe (Red / Blue / Green / Yellow),
-   and "Is this your first time here?". Registering also checks the person in for today.
+2. **Registration** has the same questions as the XA Jogja Google Form: nickname, full name, gender (M/F),
+   exchange student?, WhatsApp number (foreign numbers with +country code work), willing to be added to the WAG?,
+   birthdate, university, how did you hear about Chi Alpha Jogja?, semester, ethnicity, religion and tribe
+   (Green / Red / Yellow / Blue) — plus "Is this your first time at XA Jogja?" and a data consent box.
+   Registering also checks the person in for today.
    If the same name + phone is already registered, they are simply checked in instead of being duplicated.
 3. **Admin dashboard** (`/admin.html`) opens on an **Overview**: how many attended, first timers vs returning
    (each compared with the previous gathering), people in the database, a breakdown **by tribe** (with male / female counts per tribe), a chart of the
@@ -40,9 +45,11 @@ are treated as the same number, and two family members sharing one phone are kep
 
 ### 1. Database (Supabase)
 
-1. In Supabase, open **SQL Editor -> New query**, paste the whole of `supabase/schema.sql`, click **Run**.
-   > ⚠️ Upgrading from the first version: this **deletes** the old `events`, `registrations` and `people` tables
-   > (and any test data in them). The `admins` table is kept.
+1. **New database:** in Supabase, open **SQL Editor -> New query**, paste the whole of `supabase/schema.sql`, click **Run**.
+   > ⚠️ `schema.sql` **deletes** the `people` and `attendance` tables. Never run it on a database that is in use.
+
+   **Existing database:** run only the update files you have not run yet, in this order (each is safe and keeps all data):
+   `supabase/fix-permissions.sql`, then `supabase/upgrade-3-google-form.sql`.
 2. If you have not done so already, add your admin email:
    ```sql
    insert into admins (email) values ('you@example.com') on conflict do nothing;
@@ -59,12 +66,33 @@ and publishable key. Never put the **secret / service_role** key in it.
 
 Files are in `supabase/import/`.
 
-1. Put your old data in a spreadsheet with **exactly these column headers** (see `people-template.csv`):
-   `full_name, phone, email, gender, domicile, religion, tribe`.
-   Only `full_name` and `phone` are required; leave other cells empty if unknown.
-   Gender may be written as Male/Female, M/F, L/P, Laki-laki/Perempuan. Tribe must be Red, Blue, Green or Yellow (any case).
-   *Optional:* past attendance in a second sheet with `full_name, phone, attended_on`
-   (see `attendance-template.csv`; dates as 2026-11-08 or 08/11/2026, day first).
+1. Open the old data (e.g. the Google Form **responses spreadsheet**) and rename the header row to these short names
+   (see `people-template.csv`). Columns you don't have can be left out; only `full_name` and `phone` are required.
+
+   | Google Form question | Rename header to |
+   |---|---|
+   | Timestamp | `timestamp` |
+   | Nickname | `nickname` |
+   | Full Name | `full_name` |
+   | Gender | `gender` |
+   | Are you an exchange student? | `exchange_student` |
+   | WhatsApp Number | `phone` |
+   | Are you willing to be added to our WAG? | `wag` |
+   | Birthdate (MM/DD/YYYY) | `birthdate` |
+   | University | `university` |
+   | How did you hear about Chi Alpha Jogja? … | `heard_from` |
+   | Semester | `semester` |
+   | What is your ethnicity? … | `ethnicity` |
+   | Religion (for statistic purpose only :) ) | `religion` |
+   | Tribe (choose one) | `tribe` |
+   | *(optional)* | `email`, `domicile` |
+
+   Gender may be M/F, Male/Female, L/P, Laki-laki/Perempuan; Yes!/No! answers are understood; tribe in any case.
+   **Dates:** the import assumes month first (MM/DD/YYYY, like the form). If your sheet shows dates day first,
+   replace every `'MDY'` in `2-run-import.sql` with `'DMY'` before running it. Dates like 2004-05-17 always work.
+   If someone filled in the form more than once, their newest answers are kept and their first response date is the registration date.
+
+   *Optional:* past attendance in a second sheet with `full_name, phone, attended_on` (see `attendance-template.csv`).
 2. Export each sheet as **CSV** (Google Sheets: File -> Download -> CSV).
 3. Supabase **SQL Editor**: run `1-create-import-tables.sql`.
 4. Supabase **Table Editor**: open `import_people` -> **Insert -> Import data from CSV** -> choose your file.

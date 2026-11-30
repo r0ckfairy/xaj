@@ -1,3 +1,3 @@
-full_name,phone,email,gender,domicile,religion,tribe
-Budi Santoso,0812-3456-7890,budi@example.com,Male,Sleman,Christian,Red
-Ani Wijaya,+62 857 1111 2222,,Female,Bantul,Catholic,Blue
+timestamp,nickname,full_name,gender,exchange_student,phone,wag,birthdate,university,heard_from,semester,ethnicity,religion,tribe,email,domicile
+11/29/2026 19:45:12,Bud,Budi Santoso,M,No!,0812-3456-7890,Yes!,05/17/2004,UGM,Instagram,Semester 5-6,Jawa,Christian,Red,,
+11/29/2026 19:50:03,Lena,Helena Schmidt,F,Yes!,+62 812 7777 6666,No!,01/02/2003,Other,IEC,Other,European,Atheist,Blue,,

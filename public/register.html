@@ -3,68 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Registration</title>
+  <title>XA Jogja Registration</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div class="wrap">
   <a href="index.html" class="back">← Back</a>
-  <h1>Registration</h1>
-  <div class="muted" id="org"></div>
+  <h1>XA Jogja Registration</h1>
+  <div class="intro muted">
+    <p>We are so glad you are interested in joining the community! Please fill out your information below to help us get to know you and help you get connected to the community!</p>
+    <p>We are an English-speaking community for university students ages 18–26 and our goal is to <em>"help young people to discover who they are and connect with God through fun, friendship, and faith."</em>
+      We meet every Friday from 7:30 pm to 9:00 pm WIB at the International English Center Jogja (IEC Jogja) and we have discussion topics chosen for us to have meaningful conversations with each other while we practice our English.</p>
+  </div>
 
   <div class="card" id="formCard">
     <form id="form" novalidate>
-      <label for="name">Full name</label>
-      <input type="text" id="name" autocomplete="name" required maxlength="120">
+      <div class="req-note"><span class="req">*</span> Required</div>
 
-      <label for="phone">Phone (WhatsApp)</label>
-      <input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="0812xxxxxxxx" required>
+      <label for="nickname">Nickname <span class="req">*</span></label>
+      <input type="text" id="nickname" maxlength="40" autocomplete="nickname">
 
-      <label for="email">Email <span class="opt">(optional)</span></label>
-      <input type="email" id="email" autocomplete="email">
+      <label for="name">Full Name <span class="req">*</span></label>
+      <input type="text" id="name" autocomplete="name" maxlength="120">
 
-      <label>Gender</label>
-      <div class="radio-row">
-        <label><input type="radio" name="gender" value="Male"> Male</label>
-        <label><input type="radio" name="gender" value="Female"> Female</label>
-      </div>
+      <fieldset>
+        <legend>Gender <span class="req">*</span></legend>
+        <div class="radio-row">
+          <label><input type="radio" name="gender" value="Male"> M</label>
+          <label><input type="radio" name="gender" value="Female"> F</label>
+        </div>
+      </fieldset>
 
-      <label for="domicile">Domicile <span class="opt">(city / area)</span></label>
-      <input type="text" id="domicile" maxlength="100" placeholder="e.g. Sleman, Yogyakarta">
+      <fieldset>
+        <legend>Are you an exchange student? <span class="req">*</span></legend>
+        <div class="radio-row">
+          <label><input type="radio" name="exchange" value="yes"> Yes!</label>
+          <label><input type="radio" name="exchange" value="no"> No!</label>
+        </div>
+      </fieldset>
 
-      <label for="religion">Religion</label>
-      <select id="religion">
-        <option value="">— select —</option>
-        <option>Christian</option>
-        <option>Catholic</option>
-        <option>Islam</option>
-        <option>Hindu</option>
-        <option>Buddhist</option>
-        <option>Confucian</option>
-        <option>Other</option>
-        <option>Prefer not to say</option>
+      <label for="phone">WhatsApp Number <span class="req">*</span></label>
+      <input type="tel" id="phone" autocomplete="tel" inputmode="tel" placeholder="0812xxxxxxxx">
+      <div class="muted small" style="margin-top:4px">Foreign number? Start with + and your country code, e.g. +49 151 2345 6789.</div>
+
+      <fieldset>
+        <legend>Are you willing to be added to our WAG? <span class="req">*</span></legend>
+        <div class="radio-row">
+          <label><input type="radio" name="wag" value="yes"> Yes!</label>
+          <label><input type="radio" name="wag" value="no"> No!</label>
+        </div>
+      </fieldset>
+
+      <label for="birthdate">Birthdate <span class="req">*</span></label>
+      <input type="date" id="birthdate" min="1940-01-01">
+
+      <label for="university">University <span class="req">*</span></label>
+      <select id="university">
+        <option value="">— Choose —</option>
       </select>
+      <input type="text" id="universityOther" class="hidden" maxlength="90" placeholder="Please type your university" style="margin-top:8px">
 
-      <label>Tribe</label>
-      <div class="tribes">
-        <label class="tribe-opt t-red"><input type="radio" name="tribe" value="Red"><span>Red</span></label>
-        <label class="tribe-opt t-blue"><input type="radio" name="tribe" value="Blue"><span>Blue</span></label>
-        <label class="tribe-opt t-green"><input type="radio" name="tribe" value="Green"><span>Green</span></label>
-        <label class="tribe-opt t-yellow"><input type="radio" name="tribe" value="Yellow"><span>Yellow</span></label>
-      </div>
+      <label for="heard">How did you hear about Chi Alpha Jogja? <span class="req">*</span>
+        <span class="opt">(E.g. friend, Open English, IEC, Instagram, Twitter/X, etc.)</span></label>
+      <input type="text" id="heard" maxlength="200">
 
-      <label>Is this your first time here?</label>
-      <div class="radio-row">
-        <label><input type="radio" name="first" value="yes" checked> Yes, first time</label>
-        <label><input type="radio" name="first" value="no"> No, I've been before</label>
-      </div>
+      <fieldset>
+        <legend>Semester <span class="req">*</span></legend>
+        <div class="radio-col" id="semester"></div>
+      </fieldset>
+
+      <label for="ethnicity">What is your ethnicity? <span class="req">*</span>
+        <span class="opt">E.g.: Jawa, Maluku, Sunda, Bugis, Papua, European, African</span></label>
+      <input type="text" id="ethnicity" maxlength="60">
+
+      <fieldset>
+        <legend>Religion <span class="opt">(for statistic purpose only :) )</span> <span class="req">*</span></legend>
+        <div class="radio-col" id="religion"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tribe <span class="opt">(choose one)</span> <span class="req">*</span></legend>
+        <div class="tribes">
+          <label class="tribe-opt t-green"><input type="radio" name="tribe" value="Green"><span>Green</span></label>
+          <label class="tribe-opt t-red"><input type="radio" name="tribe" value="Red"><span>Red</span></label>
+          <label class="tribe-opt t-yellow"><input type="radio" name="tribe" value="Yellow"><span>Yellow</span></label>
+          <label class="tribe-opt t-blue"><input type="radio" name="tribe" value="Blue"><span>Blue</span></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Is this your first time at XA Jogja? <span class="req">*</span></legend>
+        <div class="radio-row">
+          <label><input type="radio" name="first" value="yes"> Yes, first time</label>
+          <label><input type="radio" name="first" value="no"> No, I've been before</label>
+        </div>
+      </fieldset>
 
       <div class="check">
         <label><input type="checkbox" id="consent">
-          <span>I agree that my data will be stored and used by the organizers for ministry and communication purposes.</span></label>
+          <span>I agree that my data will be stored and used by XA Jogja to get to know me and keep in touch with me.</span></label>
       </div>
 
-      <button type="submit" class="block" id="submit">Register</button>
+      <button type="submit" class="block" id="submit">Submit</button>
       <div class="msg" id="msg"></div>
     </form>
   </div>
@@ -84,33 +124,77 @@
   const db = supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
   const $ = (id) => document.getElementById(id);
   const radio = (name) => document.querySelector(`input[name=${name}]:checked`)?.value || null;
-  $("org").textContent = cfg.ORG_NAME || "";
+  const yesNo = (name) => { const v = radio(name); return v === null ? null : v === "yes"; };
+
+  // ---- options copied from the XA Jogja Google Form ----
+  const UNIVERSITIES = ["AMIKOM", "AMPTA", "ISI Yogyakarta", "ITNY", "Universitas Janabadra", "MMTC", "PGRI",
+    "STBA LIA", "Symphony Traning Center", "STIE YKPN", "STIKes Bethesda", "STIM YKPN", "STIPRAM", "STTKD",
+    "UAD", "UAJY", "Universitas BSI", "UGM", "UII", "UIN RMS Surakarta", "UIN SUKA", "UKDW", "UKRIM", "UMBY",
+    "UMY", "UNJAYA", "UNRIYO", "UNY", "UPN", "USD", "UST", "UT", "UTY", "Other"];
+  const SEMESTERS = ["Semester 1-2", "Semester 3-4", "Semester 5-6", "Semester 7-8", "Graduated", "Other"];
+  const RELIGIONS = ["Christian", "Catholic", "Islam", "Buddhism", "Hinduism", "Confucian", "Atheist", "Other"];
+
+  for (const u of UNIVERSITIES) $("university").add(new Option(u, u));
+  const radios = (el, name, list) => $(el).innerHTML = list.map((v) =>
+    `<label><input type="radio" name="${name}" value="${v}"> ${v}</label>`).join("");
+  radios("semester", "semester", SEMESTERS);
+  radios("religion", "religion", RELIGIONS);
+  $("birthdate").max = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+
+  $("university").addEventListener("change", () => {
+    const other = $("university").value === "Other";
+    $("universityOther").classList.toggle("hidden", !other);
+    if (other) $("universityOther").focus();
+  });
 
   function showError(text) { const m = $("msg"); m.className = "msg err"; m.textContent = text; }
+  $("form").addEventListener("input", () => { $("msg").className = "msg"; });
 
   $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
     $("msg").className = "msg";
+    let university = $("university").value;
+    if (university === "Other" && $("universityOther").value.trim()) university = "Other: " + $("universityOther").value.trim();
+
     const payload = {
+      p_nickname: $("nickname").value.trim(),
       p_full_name: $("name").value.trim(),
-      p_phone: $("phone").value.trim(),
-      p_email: $("email").value.trim() || null,
       p_gender: radio("gender"),
-      p_domicile: $("domicile").value.trim() || null,
-      p_religion: $("religion").value || null,
+      p_exchange_student: yesNo("exchange"),
+      p_phone: $("phone").value.trim(),
+      p_wag_ok: yesNo("wag"),
+      p_birthdate: $("birthdate").value || null,
+      p_university: university || null,
+      p_heard_from: $("heard").value.trim() || null,
+      p_semester: radio("semester"),
+      p_ethnicity: $("ethnicity").value.trim() || null,
+      p_religion: radio("religion"),
       p_tribe: radio("tribe"),
-      p_first_time: radio("first") !== "no",
+      p_first_time: yesNo("first"),
       p_consent: $("consent").checked,
     };
-    if (payload.p_full_name.length < 2) return showError("Please enter your full name.");
-    if (payload.p_phone.replace(/\D/g, "").length < 9) return showError("Please enter a valid phone number.");
-    if (!payload.p_gender) return showError("Please select your gender.");
-    if (!payload.p_tribe) return showError("Please choose your tribe.");
+    const missing = [
+      [!payload.p_nickname, "Nickname"],
+      [payload.p_full_name.length < 2, "Full Name"],
+      [!payload.p_gender, "Gender"],
+      [payload.p_exchange_student === null, "Exchange student"],
+      [payload.p_phone.replace(/\D/g, "").length < 9, "WhatsApp Number"],
+      [payload.p_wag_ok === null, "WAG"],
+      [!payload.p_birthdate, "Birthdate"],
+      [!payload.p_university, "University"],
+      [!payload.p_heard_from, "How did you hear about us"],
+      [!payload.p_semester, "Semester"],
+      [!payload.p_ethnicity, "Ethnicity"],
+      [!payload.p_religion, "Religion"],
+      [!payload.p_tribe, "Tribe"],
+      [payload.p_first_time === null, "First time"],
+    ].filter(([bad]) => bad).map(([, label]) => label);
+    if (missing.length) return showError("Please complete: " + missing.join(", ") + ".");
     if (!payload.p_consent) return showError("Please tick the consent box.");
 
     $("submit").disabled = true; $("submit").textContent = "Submitting…";
     const { data, error } = await db.rpc("register", payload);
-    $("submit").disabled = false; $("submit").textContent = "Register";
+    $("submit").disabled = false; $("submit").textContent = "Submit";
 
     if (error) return showError("Something went wrong. Please try again in a moment.");
     if (data.status === "error") return showError(data.message);
